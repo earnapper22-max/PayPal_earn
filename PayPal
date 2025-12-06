@@ -1,0 +1,289 @@
+# PayPal Earn (Flutter + Node.js Backend)
+
+A simple “earn points → cashout with PayPal” app.
+
+Includes:
+- Flutter front-end
+- Node.js PayPal Payout backend
+- Minimal UI
+- Direct PayPal payout template
+- Ready for deployment on Render/Railway
+
+## Frontend Build 
+APK output:
+## Backend Setup
+Fill `.env` AVtM_US_6bZGnS1Gsgac-qZcJZqT8LMd52kdarX8flRkBRnQXCvedL81W1lJIXUqnO7kmisWHrrkKkK2
+EHR6fg7jurKszBAGDMSZGfiAkeTrq02cRki7MiEIfE-Zt6Vn0AH-jJ677U9KHl7fanqKL3n8bJDwWAyj
+Run backend:
+---
+name: paypal_earn
+description: PayPal Earn - Points to PayPal payouts app.
+publish_to: "none"
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.1.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo_blue.png
+import 'package:flutter/material.dart';
+
+class AppTheme {
+  static ThemeData lightTheme = ThemeData(
+    primaryColor: Color(0xFF0070BA),
+    scaffoldBackgroundColor: Color(0xFFF7F9FC),
+    fontFamily: "Poppins",
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.white,
+      elevation: 0,
+      iconTheme: IconThemeData(color: Colors.black87),
+      titleTextStyle: TextStyle(
+        color: Colors.black87,
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+  );
+}import 'package:flutter/material.dart';
+import 'theme.dart';
+import 'screens/splash.dart';
+
+void main() {
+  runApp(PayPalEarn());
+}
+
+class PayPalEarn extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      home: SplashScreen(),
+    );
+  }
+}import 'package:flutter/material.dart';
+import 'login.dart';
+
+class SplashScreen extends StatefulWidget {
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(Duration(seconds: 2), () {
+      Navigator.pushReplacement(
+          context, MaterialPageRoute(builder: (_) => LoginScreen()));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset("assets/logo_blue.png", height: 120),
+            SizedBox(height: 20),
+            Text("PayPal Earn",
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
+}import 'package:flutter/material.dart';
+import 'home.dart';
+
+class LoginScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blue,
+              padding: EdgeInsets.symmetric(horizontal: 60, vertical: 16)),
+          child: Text("Start"),
+          onPressed: () {
+            Navigator.pushReplacement(
+                context, MaterialPageRoute(builder: (_) => HomeScreen()));
+          },
+        ),
+      ),
+    );
+  }import 'package:flutter/material.dart';
+import 'earn.dart';
+import 'payout.dart';
+
+class HomeScreen extends StatefulWidget {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int points = 0;
+
+  void addPoints(int value) {
+    setState(() {
+      points += value;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("PayPal Earn")),
+      body: Column(
+        children: [
+          Container(
+            margin: EdgeInsets.all(20),
+            padding: EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [BoxShadow(blurRadius: 10, color: Colors.black12)],
+            ),
+            child: Column(
+              children: [
+                Text("Your Points",
+                    style: TextStyle(color: Colors.black54, fontSize: 18)),
+                Text("$points",
+                    style: TextStyle(
+                        fontSize: 42,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue)),
+              ],
+            ),
+          ),
+          ElevatedButton(
+              onPressed: () async {
+                await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => EarnScreen(addPoints)));
+              },
+              child: Text("Earn Points")),
+          SizedBox(height: 10),
+          ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => PayoutScreen(points: points)));
+              },
+              child: Text("Withdraw (PayPal)")),
+        ],
+      ),
+    );
+  }
+}import 'package:flutter/material.dart';
+import '../services/api_service.dart';
+
+class PayoutScreen extends StatefulWidget {
+  final int points;
+  PayoutScreen({required this.points});
+
+  @override
+  State<PayoutScreen> createState() => _PayoutScreenState();
+}
+
+class _PayoutScreenState extends State<PayoutScreen> {
+  TextEditingController email = TextEditingController();
+  bool loading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    bool eligible = widget.points >= 500;
+
+    return Scaffold(
+      appBar: AppBar(title: Text("PayPal Withdrawal")),
+      body: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          children: [
+            TextField(
+              controller: email,
+              decoration: InputDecoration(
+                  border: OutlineInputBorder(), labelText: "PayPal Email"),
+            ),
+            SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: eligible
+                  ? () async {
+                      setState(() => loading = true);
+                      await ApiService.requestPayout(email.text, widget.points);
+                      setState(() => loading = false);
+                    }
+                  : null,
+              child: loading
+                  ? CircularProgressIndicator(color: Colors.white)
+                  : Text("Request Payout"),
+            ),
+            if (!eligible)
+              Text("You need 500 points.", style: TextStyle(color: Colors.red)),
+          ],
+        ),
+      ),
+    );
+  }
+}import 'package:http/http.dart' as http;
+
+class ApiService {
+  static const String baseUrl = "YOUR_BACKEND_URL";
+
+  static Future<void> requestPayout(String email, int points) async {
+    await http.post(
+      Uri.parse("$baseUrl/payout"),
+      body: {
+        "email": email,
+        "points": points.toString(),
+      },
+    );
+  }
+}{
+  "name": "paypal_earn_backend",
+  "version": "1.0.0",
+  "main": "server.js",
+  "dependencies": {
+    "express": "^4.18.2",
+    "dotenv": "^16.3.0",
+    "axios": "^1.5.0"
+  }
+}PAYPAL_CLIENT_ID=YOUR_CLIENT_ID
+PAYPAL_SECRET=YOUR_SECRET
+PAYPAL_MODE=sandbox
+}const express = require("express");
+const paypal = require("./paypal");
+require("dotenv").config();
+
+const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.post("/payout", async (req, res) => {
+  const { email, points } = req.body;
+
+  if (earnapper22@gmail.com) return res.status(400).json({ error: "Email required" });
+  if (points < 500) return res.status(403).json({ error: "Not enough points" });
+
+  const usdAmount = (points / 100).toFixed(2);
+
+  try {
+    const result = await paypal.sendPayout(email, usdAmount);
+    res.json({ success: true, data: result.data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.listen(3000, () => console.log("Backend running on port 3000"));
